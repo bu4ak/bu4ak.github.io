@@ -1,25 +1,31 @@
-document.getElementById('theme-toggle').addEventListener('click', function () {
-  var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem('theme', next);
+const toggle = document.getElementById('theme-toggle');
+const root = document.documentElement;
+toggle.addEventListener('click', () => {
+    const next = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch {}
 });
+toggle.hidden = false;
 
-matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
-  if (!localStorage.getItem('theme')) {
-    document.documentElement.dataset.theme = e.matches ? 'light' : 'dark';
-  }
-});
+function portraitTransform(x, y) {
+    const limit = 9 / Math.max(1, Math.hypot(x, y));
+    return 'rotateY(' + x * limit + 'deg) rotateX(' + -y * limit + 'deg)';
+}
 
-var avatar = document.getElementById('avatar');
-var finePointer = matchMedia('(pointer: fine)').matches;
-var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (avatar && finePointer && !reducedMotion) {
-  var MAX_TILT = 10;
-  avatar.addEventListener('mousemove', function (e) {
-    var r = avatar.getBoundingClientRect();
-    var dx = (e.clientX - r.left) / r.width * 2 - 1;
-    var dy = (e.clientY - r.top) / r.height * 2 - 1;
-    avatar.style.transform = 'rotateY(' + (dx * MAX_TILT).toFixed(2) + 'deg) rotateX(' + (-dy * MAX_TILT).toFixed(2) + 'deg)';
-  });
-  avatar.addEventListener('mouseleave', function () { avatar.style.transform = ''; });
+const scene = document.querySelector('.avatar-scene');
+const portrait = document.querySelector('.avatar');
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+if (scene && portrait) {
+    const isPhoto = !!portrait.querySelector('img');
+    const reset = () => { portrait.style.transform = ''; };
+    scene.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse' || (!isPhoto && !motion.matches)) return;
+        const rect = scene.getBoundingClientRect();
+        const x = 2 * (event.clientX - rect.left) / rect.width - 1;
+        const y = 2 * (event.clientY - rect.top) / rect.height - 1;
+        portrait.style.transform = portraitTransform(x, y);
+    });
+    scene.addEventListener('pointerleave', reset);
+    scene.addEventListener('pointercancel', reset);
+    if (!isPhoto) motion.addEventListener('change', reset);
 }
